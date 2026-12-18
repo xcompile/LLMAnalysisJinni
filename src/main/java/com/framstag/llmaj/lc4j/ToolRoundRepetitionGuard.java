@@ -11,9 +11,10 @@ import java.util.stream.Collectors;
  * Recognises a tool loop that no longer makes progress: the model re-requests tool calls whose
  * results are already in the conversation.
  * <p>
- * Two shapes are recognised: the same round again and again (A A A) and an alternating pair of
- * rounds (A B A B A), in which no round is identical to the one before it. Left alone, either
- * burns the whole tool round bound and the attempt is rejected, attempt after attempt.
+ * Cycles of up to three rounds are recognised: the same round again and again (A A A), an
+ * alternating pair of rounds (A B A B A) and a cycling triplet (A B C A B C A), in which no
+ * round is identical to the one before it. Left alone, any of them burns the whole tool round
+ * bound and the attempt is rejected, attempt after attempt.
  */
 final class ToolRoundRepetitionGuard {
 
@@ -27,6 +28,11 @@ final class ToolRoundRepetitionGuard {
      */
     static final int MAX_ALTERNATING_ROUNDS = 5;
 
+    /**
+     * How many consecutive rounds cycling through three signatures stop the tool loop.
+     */
+    static final int MAX_TRIPLET_ROUNDS = 7;
+
     private final List<String> recentSignatures = new ArrayList<>();
 
     /**
@@ -38,7 +44,7 @@ final class ToolRoundRepetitionGuard {
     Optional<String> record(List<ToolExecutionRequest> toolRequests) {
         recentSignatures.add(signature(toolRequests));
 
-        if (recentSignatures.size() > MAX_ALTERNATING_ROUNDS) {
+        if (recentSignatures.size() > MAX_TRIPLET_ROUNDS) {
             recentSignatures.removeFirst();
         }
 
@@ -50,12 +56,17 @@ final class ToolRoundRepetitionGuard {
             return Optional.of("an alternating pair of tool calls for " + MAX_ALTERNATING_ROUNDS + " consecutive rounds");
         }
 
+        if (tailRepeatsWithPeriod(3, MAX_TRIPLET_ROUNDS)) {
+            return Optional.of("a triplet of tool calls for " + MAX_TRIPLET_ROUNDS + " consecutive rounds");
+        }
+
         return Optional.empty();
     }
 
     /**
      * Whether the last {@code length} rounds repeat with the given period: period 1 means every
-     * round equals the one before it, period 2 means every round equals the one two before it.
+     * round equals the one before it, period 2 means every round equals the one two before it,
+     * and period 3 means every round equals the one three before it.
      */
     private boolean tailRepeatsWithPeriod(int period, int length) {
         int size = recentSignatures.size();

@@ -54,6 +54,27 @@ public class ToolRoundRepetitionGuardTest {
     }
 
     @Test
+    void aTripletStallsAtTheSeventhRound() {
+        assertTrue(stallsAtLastRound("a", "b", "c", "a", "b", "c", "a"));
+    }
+
+    @Test
+    void aTripletBelowTheBoundDoesNotStall() {
+        assertFalse(stallsAtLastRound("a", "b", "c", "a", "b", "c"));
+    }
+
+    @Test
+    void aDifferentRoundResetsTheTripletCount() {
+        assertFalse(stallsAtLastRound("a", "b", "c", "a", "b", "d", "a", "b", "c"));
+    }
+
+    @Test
+    void aLongerCycleDoesNotStall() {
+        // Period 4 is not recognised; the tool round bound catches such a loop instead.
+        assertFalse(stallsAtLastRound("a", "b", "c", "d", "a", "b", "c", "d", "a"));
+    }
+
+    @Test
     void theCallIdIsNotPartOfTheSignature() {
         // round() issues a new id for every call, as a server does.
         assertTrue(stallsAtLastRound("a", "a", "a"));
