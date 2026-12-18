@@ -2,52 +2,41 @@ package com.framstag.llmaj.lc4j;
 
 import dev.langchain4j.agent.tool.ToolSpecification;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Selects the tool specifications a task may see.
+ * <p>
+ * The whitelist selects, the blacklist then removes. An absent whitelist selects every tool;
+ * a present but empty whitelist selects none, which gives a task no tools at all.
+ */
 public class ToolFilter {
-    private final List<String> whitelist;
+    private final Optional<List<String>> whitelist;
     private final List<String> blacklist;
 
-    public ToolFilter(List<String> whitelist,
+    public ToolFilter(Optional<List<String>> whitelist,
                       List<String> blacklist) {
         this.whitelist = whitelist;
         this.blacklist = blacklist;
     }
 
-    List<ToolSpecification> filter(List<ToolSpecification> specifications)
-    {
-        if (whitelist.isEmpty() && blacklist.isEmpty()) {
-            return specifications;
-        }
+    /**
+     * @return a filter that lets every tool through
+     */
+    public static ToolFilter unrestricted() {
+        return new ToolFilter(Optional.empty(), List.of());
+    }
 
-        List<ToolSpecification> result = new ArrayList<>(specifications.size());
+    List<ToolSpecification> filter(List<ToolSpecification> specifications) {
+        return specifications.stream()
+                .filter(specification -> whitelist.map(patterns -> matchesAny(patterns, specification.name()))
+                        .orElse(true))
+                .filter(specification -> !matchesAny(blacklist, specification.name()))
+                .toList();
+    }
 
-        for (ToolSpecification specification : specifications) {
-            if (!whitelist.isEmpty()) {
-                for (String pattern : whitelist) {
-                    if (specification.name().matches(pattern)) {
-                        result.add(specification);
-                        break;
-                    }
-                }
-            }
-
-            if (!blacklist.isEmpty()) {
-                boolean match = false;
-                for (String pattern : blacklist) {
-                    if (specification.name().matches(pattern)) {
-                        match = true;
-                        break;
-                    }
-                }
-
-                if (!match) {
-                    result.add(specification);
-                }
-            }
-        }
-
-        return result;
+    private static boolean matchesAny(List<String> patterns, String name) {
+        return patterns.stream().anyMatch(name::matches);
     }
 }

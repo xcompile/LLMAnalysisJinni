@@ -81,7 +81,7 @@ public class ModelCallFailureTest {
         config.setModelProvider(ModelProvider.OPENAI);
 
         return new ChatExecutionContext(config, model, new ToolService(),
-                new ToolFilter(List.of(), List.of()), mapper, "TestTask", null, workspace);
+                ToolFilter.unrestricted(), mapper, "TestTask", null, workspace);
     }
 
     /**

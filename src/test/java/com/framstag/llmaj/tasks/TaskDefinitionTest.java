@@ -7,6 +7,8 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -116,6 +118,41 @@ class TaskDefinitionTest {
         assertTrue(getTask(taskManager, "ActiveTask").isActive());
         assertFalse(getTask(taskManager, "InactiveTask").isActive());
         assertFalse(getPendingTaskIds(taskManager).contains("InactiveTask"));
+    }
+
+    @Test
+    void anExplicitlyEmptyToolWhitelistIsDistinctFromAnAbsentOne() throws Exception {
+        Path tasksFile = tempDir.resolve("tasks.yaml");
+        Files.writeString(tasksFile, """
+                ---
+                id: NoToolTask
+                name: No tool task
+                systemPrompt: prompts/system.md
+                responseFormat: results/Response.json
+                responseProperty: result
+                active: true
+                toolWhitelist: []
+                tags:
+                  - no_tool_tag
+                ---
+                id: AllToolTask
+                name: All tool task
+                systemPrompt: prompts/system.md
+                responseFormat: results/Response.json
+                responseProperty: result
+                active: true
+                tags:
+                  - all_tool_tag
+                """);
+
+        writeSharedTaskFiles();
+
+        TaskManager taskManager = TaskManager.initializeTasks(tempDir, tempDir.resolve("workspace"), Set.of());
+
+        assertEquals(Optional.of(List.of()), getTask(taskManager, "NoToolTask").getToolWhitelist(),
+                "an explicitly declared empty toolWhitelist must be kept as present and empty");
+        assertEquals(Optional.empty(), getTask(taskManager, "AllToolTask").getToolWhitelist(),
+                "a task without a toolWhitelist declaration must keep the all-tools default");
     }
 
     private TaskDefinition getTask(TaskManager taskManager, String taskId) throws Exception {

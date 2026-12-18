@@ -162,7 +162,7 @@ public class ChatExecutorToolRoundBoundTest {
 
     private ChatExecutionContext context(Config config, ToolService toolService, ChatModel model) {
         return new ChatExecutionContext(config, model, toolService,
-                new ToolFilter(List.of(), List.of()), mapper, "TestTask", null, workspace);
+                ToolFilter.unrestricted(), mapper, "TestTask", null, workspace);
     }
 
     private TaskStepOutcome run(ChatExecutionContext executionContext) throws IOException {

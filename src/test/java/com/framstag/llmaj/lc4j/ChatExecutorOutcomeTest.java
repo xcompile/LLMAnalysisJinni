@@ -105,7 +105,7 @@ public class ChatExecutorOutcomeTest {
         config.setModelName("test-model");
 
         return new ChatExecutionContext(config, model, new ToolService(),
-                new ToolFilter(List.of(), List.of()), mapper, "TestTask", null, workspace);
+                ToolFilter.unrestricted(), mapper, "TestTask", null, workspace);
     }
 
     private TaskStepOutcome run(ChatExecutionContext execContext, String prompt) throws IOException {
