@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -345,12 +346,25 @@ public class ChatExecutor {
         // same thing over and over is recognisable as such in the report.
         Map<String, Integer> requestedTools = new LinkedHashMap<>();
 
-        while (chatResponse.aiMessage().hasToolExecutionRequests()) {
-            chatMemory.add(chatResponse.aiMessage());
+        ToolRoundRepetitionGuard repetitionGuard = new ToolRoundRepetitionGuard();
 
+        while (chatResponse.aiMessage().hasToolExecutionRequests()) {
             for (var toolRequest : chatResponse.aiMessage().toolExecutionRequests()) {
                 requestedTools.merge(toolRequest.name(), 1, Integer::sum);
             }
+
+            Optional<String> repetition = repetitionGuard.record(chatResponse.aiMessage().toolExecutionRequests());
+
+            if (repetition.isPresent()) {
+                // The repeated calls are not executed, because their results are already in the
+                // conversation, and the round is not added to the chat memory, so the final answer
+                // request carries no tool call without a result.
+                logger.warn("Task '{}'{} re-requested {}; the tool loop is stopped and the final answer is requested",
+                        taskId, loopIndex, repetition.get());
+                break;
+            }
+
+            chatMemory.add(chatResponse.aiMessage());
 
             if (toolRounds >= toolPolicy.maxToolRoundTrips()) {
                 // The round that asks beyond the bound is not executed. The attempt ends as a
@@ -437,9 +451,10 @@ public class ChatExecutor {
             callback.onTokenUsage(taskId, loopIndex, aggregateTokenUsage);
         }
 
-        if (config.getModelProvider() != ModelProvider.OLLAMA) {
+        if (config.getModelProvider() != ModelProvider.OLLAMA || chatResponse.aiMessage().hasToolExecutionRequests()) {
             // if not OLLAMA (currently only OPENAI), we must then pass JSON response schema explicitly in the final request
-            // we must drop tool specification though
+            // we must drop tool specification though.
+            // A response that still asks for tools (the tool loop was stopped) is no answer either.
             request = ChatRequest.builder()
                     .messages(chatMemory.messages())
                     .parameters(createFinalChatRequestParameters(config,
