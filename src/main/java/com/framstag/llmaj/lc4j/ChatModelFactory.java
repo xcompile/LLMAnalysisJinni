@@ -74,7 +74,8 @@ public class ChatModelFactory {
                         .returnThinking(false)
                         .logRequests(config.isLogRequests())
                         .logResponses(config.isLogResponses())
-                        .maxTokens(config.getMaximumTokens());
+                        .maxTokens(config.getMaximumTokens())
+                        .customParameters(config.getCustomRequestParameters());
 
                 if (config.isLogRequests() || config.isLogResponses()) {
                     builder.listeners(List.of(new ChatListener()));
@@ -96,7 +97,8 @@ public class ChatModelFactory {
                     .returnThinking(false)
                     .logRequests(config.isLogRequests())
                     .logResponses(config.isLogResponses())
-                    .maxTokens(config.getMaximumTokens());
+                    .maxTokens(config.getMaximumTokens())
+                    .customParameters(config.getCustomRequestParameters());
 
             if (config.isLogRequests() || config.isLogResponses()) {
                 builder.listeners(List.of(new ChatListener()));

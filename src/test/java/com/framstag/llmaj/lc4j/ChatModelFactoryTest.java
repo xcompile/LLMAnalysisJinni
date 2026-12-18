@@ -6,9 +6,11 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.localai.LocalAiChatModel;
 import dev.langchain4j.model.ollama.OllamaChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Map;
 import java.net.URI;
 import java.net.MalformedURLException;
 
@@ -91,5 +93,25 @@ public class ChatModelFactoryTest {
 
         assertEquals(OpenAiChatModel.class, model.getClass(),
                 "a workspace that never set the streaming setting must get exactly what it got before");
+    }
+
+    @Test
+    void customRequestParametersAreSentByBothOpenAiClients() throws IOException {
+        Map<String, Object> parameters = Map.of("chat_template_kwargs", Map.of("enable_thinking", false));
+
+        Config config = configFor(ModelProvider.OPENAI);
+        config.setCustomRequestParameters(parameters);
+
+        OpenAiChatModel model = (OpenAiChatModel) ChatModelFactory.getChatModel(config);
+
+        assertEquals(parameters,
+                ((OpenAiChatRequestParameters) model.defaultRequestParameters()).customParameters());
+
+        config.setUseStreaming(true);
+
+        StreamingChatModelAdapter streaming = (StreamingChatModelAdapter) ChatModelFactory.getChatModel(config);
+
+        assertEquals(parameters,
+                ((OpenAiChatRequestParameters) streaming.defaultRequestParameters()).customParameters());
     }
 }
