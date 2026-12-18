@@ -93,6 +93,7 @@ public class Config {
     private int maxToolRoundTrips;
     private boolean nativeJSON;
     private boolean useStreaming;
+    private Map<String, Object> customRequestParameters;
     private boolean logRequests;
     private boolean logResponses;
     private boolean executionTrace;
@@ -112,6 +113,7 @@ public class Config {
         maxToolRoundTrips = 10;
         nativeJSON = false;
         useStreaming = false;
+        customRequestParameters = new HashMap<>();
         logRequests = false;
         logResponses = false;
         executionTrace = false;
@@ -295,6 +297,20 @@ public class Config {
         this.useStreaming = useStreaming;
     }
 
+    /**
+     * Additional top-level parameters sent with every request to an OpenAI-compatible endpoint,
+     * for server-specific options the client does not model, for example
+     * <code>{"chat_template_kwargs": {"enable_thinking": false}}</code> to keep a Qwen3 model
+     * behind vLLM from thinking. Empty by default: real OpenAI endpoints reject unknown parameters.
+     */
+    public Map<String, Object> getCustomRequestParameters() {
+        return customRequestParameters;
+    }
+
+    public void setCustomRequestParameters(Map<String, Object> customRequestParameters) {
+        this.customRequestParameters = customRequestParameters;
+    }
+
     public void setLogRequests(boolean logRequests) {
         this.logRequests = logRequests;
     }
@@ -337,6 +353,7 @@ public class Config {
                 ", maximumTokens=" + maximumTokens +
                 ", nativeJSON=" + nativeJSON +
                 ", useStreaming=" + useStreaming +
+                ", customRequestParameters=" + customRequestParameters +
                 ", logRequests=" + logRequests +
                 ", logResponses=" + logResponses +
                 ", taskParallelism=" + taskParallelism +
@@ -461,6 +478,7 @@ public class Config {
         logger.info("Tool round trips:   {} at most per attempt", maxToolRoundTrips);
         logger.info("Native JSON:        {}", nativeJSON);
         logger.info("Streaming:          {}", useStreaming);
+        logger.info("Custom request par.:{}", customRequestParameters);
         logger.info("==");
         logger.info("AnalysisDirectory: '{}'", analysisDirectory);
         logger.info("ProjectDirectory:  '{}'", projectDirectory);
