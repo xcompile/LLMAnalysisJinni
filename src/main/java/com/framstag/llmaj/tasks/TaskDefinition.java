@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public class TaskDefinition {
@@ -20,7 +21,7 @@ public class TaskDefinition {
     private Path prompt;
     private Path responseFormat;
     private String responseProperty;
-    private final List<String> toolWhitelist = new LinkedList<>();
+    private List<String> toolWhitelist;
     private final List<String> toolBlacklist = new LinkedList<>();
     private final Set<String> tags = new HashSet<>();
     private final Set<String> dependsOn = new HashSet<>();
@@ -86,8 +87,11 @@ public class TaskDefinition {
         return loopOn;
     }
 
-    public  List<String> getToolWhitelist() {
-        return toolWhitelist;
+    /**
+     * @return the declared tool whitelist; empty when the task declares none, so every tool applies
+     */
+    public Optional<List<String>> getToolWhitelist() {
+        return Optional.ofNullable(toolWhitelist);
     }
 
     public List<String> getToolBlacklist() {

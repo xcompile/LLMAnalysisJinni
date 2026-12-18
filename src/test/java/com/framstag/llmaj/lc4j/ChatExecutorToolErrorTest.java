@@ -169,7 +169,7 @@ public class ChatExecutorToolErrorTest {
         config.setModelName("test-model");
 
         ChatExecutionContext executionContext = new ChatExecutionContext(config, model, toolService,
-                new ToolFilter(List.of(), List.of()), mapper, "TestTask", null, workspace);
+                ToolFilter.unrestricted(), mapper, "TestTask", null, workspace);
 
         List<ChatMessage> messages = new LinkedList<>();
         messages.add(UserMessage.from("Answer the question"));
